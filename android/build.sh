@@ -10,12 +10,8 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 mkdir -p "$out"/{classes,dex,res,assets/web}
 web="$out/assets/web"
-cp index.html *.js *.css mira.bin scan.jpg THREE-LICENSE.txt README.md "$web/"
-cp -r media "$web/"
-for file in assets/*/{*walkie*,*tower_key*,*crib*,*puzzle*,ps1ps2*} assets/*/*/textures/*BaseColor.png; do
-  test "$(wc -c < "$file")" -gt 1024 || { echo "Missing LFS object $file"; exit 1; }
-  cp --parents "$file" "$web/"
-done
+cp -r dist/. "$web/"
+cp THREE-LICENSE.txt "$web/"
 aapt2 compile --dir android/res -o "$out/res"
 aapt2 link -I "$jar" --manifest android/AndroidManifest.xml -A "$out/assets" -o "$out/base.apk" "$out"/res/*.flat
 if [[ -n ${ECJ:-} ]];then
@@ -29,7 +25,7 @@ zipalign -f 4 "$out/base.apk" "$out/game.apk"
 key="${HOME}/.android/dar3-debug.jks"
 if [[ ! -f "$key" ]];then
  mkdir -p "$(dirname "$key")"
- keytool -genkeypair -keystore "$key" -alias dar3 -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=DAR3 Local Debug"
+ keytool -genkeypair -storetype JKS -keystore "$key" -alias dar3 -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Arvind Bishnoi Debug"
 fi
-apksigner sign --ks "$key" --ks-pass pass:android --out DAR3-Manor.apk "$out/game.apk"
-apksigner verify --verbose DAR3-Manor.apk
+apksigner sign --ks "$key" --ks-pass pass:android --out The-Last-Frequency.apk "$out/game.apk"
+apksigner verify --verbose The-Last-Frequency.apk
