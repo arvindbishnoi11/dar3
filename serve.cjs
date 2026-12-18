@@ -1,17 +1,20 @@
 const http = require("node:http"),
   fs = require("node:fs"),
   path = require("node:path");
-const types = {
-  ".js": "text/javascript",
-  ".html": "text/html",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".bin": "application/octet-stream",
+const mime = {
+  html: "text/html",
+  css: "text/css",
+  js: "application/javascript",
+  ogg: "audio/ogg",
+  glb: "model/gltf-binary",
+  bin: "application/octet-stream",
+  jpg: "image/jpeg",
+  png: "image/png",
 };
 const server = http.createServer((req, res) => {
-  let file;
+  let f;
   try {
-    file =
+    f =
       decodeURIComponent(new URL(req.url, "http://localhost").pathname).slice(
         1,
       ) || "index.html";
@@ -19,24 +22,18 @@ const server = http.createServer((req, res) => {
     res.writeHead(400).end();
     return;
   }
-  const type = types[path.extname(file)];
+  const type = mime[path.extname(f).slice(1)];
   if (
     !type ||
-    (![
-      "index.html",
-      "three.min.js",
-      "ward.js",
-      "scan.jpg",
-      "mira.bin",
-    ].includes(file) &&
-      file !==
-        "assets/horror houce&modular kits/modular-kit-horror-housev2-update/textures/LATEST_UPDATEV2_Modular_Kit_BaseColor.png")
+    f.includes("..") ||
+    f.includes("\\") ||
+    !(/^(assets|media)\//.test(f) || /^[a-zA-Z0-9.-]+$/.test(f))
   ) {
     res.writeHead(404).end();
     return;
   }
-  fs.readFile(path.join(__dirname, file), (error, data) => {
-    if (error) {
+  fs.readFile(path.join(__dirname, f), (e, data) => {
+    if (e) {
       res.writeHead(404).end();
       return;
     }
@@ -44,13 +41,9 @@ const server = http.createServer((req, res) => {
     res.end(data);
   });
 });
-server.listen(0, "127.0.0.1", () => {
-  const url = "http://127.0.0.1:" + server.address().port;
-  console.log(
-    "Hollow Ward is running at " +
-      url +
-      "  Keep this window open while playing.",
-  );
+server.listen(8041, "127.0.0.1", () => {
+  const url = "http://127.0.0.1:8041";
+  console.log("Dead Air is running at " + url);
   if (process.platform === "win32")
     require("node:child_process").execFile("cmd.exe", ["/c", "start", "", url]);
 });

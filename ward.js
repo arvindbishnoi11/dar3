@@ -4,10 +4,17 @@ const $ = (s) => document.getElementById(s),
   V = T.Vector3,
   scene = new T.Scene(),
   cam = new T.PerspectiveCamera(70, 1, 0.035, 40);
-const renderer = new T.WebGLRenderer({ antialias: true });
+const renderer = (() => {
+  try {
+    return new T.WebGLRenderer({ antialias: !navigator.maxTouchPoints });
+  } catch (e) {
+    $("issue").hidden = false;
+    throw e;
+  }
+})();
 document.body.prepend(renderer.domElement);
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35, 1500 / innerWidth));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25, 1280 / innerWidth));
   renderer.setSize(innerWidth, innerHeight);
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
@@ -267,21 +274,26 @@ for (let [x, z] of [
   [-1.85, 4],
 ])
   table(x, z);
-for (let [x, z] of [
+const cribs = [
   [-7.65, -1.6],
   [-7.65, 4.6],
   [7.5, -6.5],
   [-1.93, -4.9],
   [1.9, 1.4],
-]) {
-  solid(x, 0.56, z, 1.12, 0.26, 2.17, cloth);
-  box(x, 0.75, z - 0.76, 0.87, 0.17, 0.47, plaster);
-  box(x, 0.71, z + 0.43, 1.13, 0.09, 1.08, paint);
-  for (let a of [-0.51, 0.51])
-    for (let b of [-1, 1]) box(x + a, 0.51, z + b, 0.07, 1.02, 0.07, rust);
-  for (let b of [-1, 1])
-    for (let y of [0.41, 0.83, 1]) box(x, y, z + b, 1.12, 0.05, 0.06, rust);
-}
+];
+for (const [x, z] of cribs) block(x, z, 1.12, 2.17);
+for (const [x, z] of [
+  [-8, -4],
+  [-5, 7.6],
+  [5, -7.8],
+  [7.6, 4.5],
+  [-5, -1.8],
+  [8, 1.55],
+])
+  block(x, z, 0.63, 0.62);
+table(6, -8.06);
+sign("RADIO", 6, 2.05, -8.86);
+sign("OFFICE", 7.95, 2.38, 8.87, pi);
 for (let [x, z] of [
   [-4.1, -8.35],
   [4.1, -8.35],
@@ -496,8 +508,8 @@ for (let s of [-1, 1]) {
       0.007,
       skin,
     );
-  for (let i = 0; i < 48; i++) {
-    let a = (i / 47) * 2.73 - 1.55,
+  for (let i = 0; i < 32; i++) {
+    let a = (i / 31) * 2.73 - 1.55,
       j = Math.random() * 0.038,
       u = s * (0.158 + j) * Math.cos(a),
       v = 0.18 * Math.sin(a);
@@ -577,6 +589,7 @@ function audio() {
     return;
   }
   ctx = new AudioContext();
+  soundtrack();
   mix = ctx.createGain();
   mix.connect(ctx.destination);
   mix.gain.value = sound ? 0.65 : 0;
@@ -634,7 +647,17 @@ function visible(a, b, r = 0.035) {
   return true;
 }
 function move(a, x, z) {
-  if (clear(a.x + x, a.z)) a.x += x;
+  if (
+    (a !== p ||
+      !doors.some(
+        (d) =>
+          d.amount < 0.72 &&
+          Math.abs(a.x + x - d.x) < 0.28 &&
+          Math.abs(a.z - d.z) < 1.07,
+      )) &&
+    clear(a.x + x, a.z)
+  )
+    a.x += x;
   if (clear(a.x, a.z + z)) a.z += z;
 }
 // Breadth-first route around furniture and through open doorways.
@@ -688,27 +711,32 @@ const path = [
   [0, -6],
 ].map(([x, z]) => new V(x, 0, z));
 function goal() {
+  keyDisplay.visible = key;
   $("goal").textContent = key
     ? "Escape through Reception"
-    : powered
-      ? "Open the Office safe · " + code
-      : fuses === 2
-        ? "Restore power in Isolation"
-        : "Fuses " +
-          fuses +
-          "/2 · " +
-          pickups
-            .filter((a) => a.obj.visible)
-            .map((a) => (a.x < 0 ? "Laundry" : "Pharmacy"))
-            .join(" + ");
+    : powered && !tuned
+      ? "Tune the radio in Records"
+      : powered
+        ? "Open the Office safe · " + code
+        : fuses === 2
+          ? "Restore power in Isolation"
+          : "Fuses " +
+            fuses +
+            "/2 · " +
+            pickups
+              .filter((a) => a.obj.visible)
+              .map((a) => (a.x < 0 ? "Laundry" : "Pharmacy"))
+              .join(" + ");
   $("nights").textContent =
     "Night " +
     night +
-    " / 3  ·  Letters " +
+    (level === 2 ? " / 1  ·  Letters " : " / 3  ·  Letters ") +
     letters.filter((a) => !a.obj.visible).length +
     "/3";
 }
 function spawn() {
+  delay = 0;
+  lureAt = 0;
   p.set(0, 1.6, 6.95);
   yaw = pitch = 0;
   stamina = 1;
@@ -729,6 +757,11 @@ function spawn() {
   goal();
 }
 function begin() {
+  for (let d of doors) {
+    d.open = false;
+    d.amount = 0;
+    d.obj.rotation.y = 0;
+  }
   night = 1;
   fuses = 0;
   key = powered = false;
@@ -747,6 +780,7 @@ function begin() {
 }
 function state(s) {
   mode = s;
+  phase(s);
   keys = {};
   joy = [0, 0];
   $("knob").style.transform = "";
@@ -782,12 +816,6 @@ function lock() {
   if (!mobile && document.body.requestPointerLock)
     document.body.requestPointerLock()?.catch(() => {});
 }
-$("go").onclick = () => {
-  audio();
-  if (mode !== "pause") begin();
-  state("play");
-  lock();
-};
 $("pause").onclick = () => state("pause");
 document.onpointerlockchange = () => {
   if (!document.pointerLockElement && mode === "play" && !mobile)
@@ -801,6 +829,8 @@ function choose() {
     best = 0.63,
     found;
   for (let a of items) {
+    if (a.type === "door" && a.open) continue;
+    if (a.type !== "door" && doorway(p, a)) continue;
     if (["fuse", "note"].includes(a.type) && !a.obj.visible) continue;
     let ray = new V(a.x, a.y, a.z).sub(p),
       d = ray.length(),
@@ -808,7 +838,7 @@ function choose() {
     if (
       d < 2.35 &&
       score > best &&
-      (["fuse", "note"].includes(a.type) || visible(p, a, 0))
+      (["fuse", "note", "radio"].includes(a.type) || visible(p, a, 0))
     ) {
       best = score;
       found = a;
@@ -826,6 +856,11 @@ function interact() {
   let a = choose();
   if (!a) return;
   switch (a.type) {
+    case "door":
+      swing(a);
+      return;
+    case "radio":
+      return tune();
     case "note":
       a.obj.visible = false;
       say(a.note, 5);
@@ -846,13 +881,14 @@ function interact() {
     case "power":
       if (fuses < 2) return say("Two fuses required");
       powered = true;
-      codeLabel.visible = true;
+      codeLabel.visible = false;
       led.material = gold;
-      say("Office safe code  ·  " + code, 5);
+      say(tuned ? "Power restored." : "A voice crackles in Records.", 4);
       break;
     case "code":
       if (key) return say("You have the exit key");
       if (!powered) return say("No power. Check Isolation.");
+      if (!tuned) return say("Tune the radio in Records.");
       state("safe");
       entry = "";
       $("digits").textContent = "---";
@@ -866,6 +902,7 @@ function interact() {
   }
   tone(680, 230, 0.32);
   goal();
+  checkpoint();
 }
 function digit(k) {
   if (mode !== "safe") return;
@@ -883,6 +920,7 @@ function digit(k) {
     key = entry === code;
     digit("×");
     goal();
+    checkpoint();
     say(key ? "Exit key recovered" : "Wrong code. She heard that.");
     if (!key) {
       alert = 5;
@@ -914,6 +952,7 @@ onkeydown = (ev) => {
   if (mode !== "play") return;
   keys[ev.code] = true;
   if (ev.code === "KeyE") interact();
+  if (ev.code === "KeyQ") call();
   if (ev.code === "KeyF") flash();
   if (ev.code === "Escape" || ev.code === "KeyP") state("pause");
 };
@@ -970,6 +1009,8 @@ $("use").onclick = interact;
 $("lamp").onclick = flash;
 function update(dt) {
   clock += dt;
+  tickSignal(dt);
+  moveDoors(dt);
   grace -= dt;
   let x = joy[0] + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0),
     z = joy[1] + (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
@@ -1007,7 +1048,11 @@ function update(dt) {
     names[Math.round(p.x / 6) + 1 + 3 * (Math.round(p.z / 6) + 1)];
   if (clock > notice) $("msg").textContent = "";
   let d = dist(p, e),
-    seen = !hidden && d < (torch.visible ? 9 : 4.6) && visible(e, p);
+    seen =
+      !hidden &&
+      d < (torch.visible ? 9 : 4.6) &&
+      !doorway(e, p) &&
+      visible(e, p);
   alert -= dt;
   if (grace <= 0 && (seen || (running && d < 10))) {
     lastKnown = p.clone();
@@ -1030,7 +1075,13 @@ function update(dt) {
     repath = 0.22;
   }
   let len = dist(e, waypoint),
-    speed = Math.min(len, dt * (chasing ? 2.72 + night * 0.12 : 1.26));
+    speed = Math.min(
+      len,
+      dt *
+        (chasing
+          ? [1.72, 2.52, 3.22][level] + night * 0.12
+          : [0.92, 1.26, 1.55][level]),
+    );
   if (len > 0.01) {
     let dx = (waypoint.x - e.x) / len,
       dz = (waypoint.z - e.z) / len;
@@ -1041,7 +1092,7 @@ function update(dt) {
   drone.gain.value = 0.046 + Math.max(0, 1 - d / 9) * 0.085;
   if (chasing && Math.floor(clock * 2) !== Math.floor((clock - dt) * 2))
     tone(86, 38, 0.24, 0.24);
-  if (!hidden && grace <= 0 && d < 0.85 && visible(e, p)) {
+  if (!hidden && grace <= 0 && d < 0.85 && !doorway(e, p) && visible(e, p)) {
     state("caught");
     catchTime = 0;
     tone(490, 36, 1, 0.18, "sawtooth");
@@ -1057,8 +1108,8 @@ function loop(now) {
   if (mode === "intro") {
     p.set(-1.52, 1.43, 6.85);
     cam.rotation.set(-0.055, 0.064 + Math.sin(time * 0.22) * 0.04, 0);
-    e.set(0.56, 0.01, 1.24);
-    ghost.rotation.y = -0.32;
+    e.set(-0.08, 0.01, 3.48);
+    ghost.rotation.y = -0.39;
   } else if (mode === "play") update(dt);
   else if (mode === "caught") {
     catchTime += dt;
@@ -1071,11 +1122,12 @@ function loop(now) {
     cam.lookAt(e.x, 1.74, e.z);
     cam.rotation.z = 0.043 * Math.sin(time * 48);
     if (catchTime > 1.25) {
-      if (night === 3) state("lost");
+      if (night >= (level === 2 ? 1 : 3)) state("lost");
       else {
         night++;
         spawn();
         state("play");
+        checkpoint();
         if (!mobile && !document.pointerLockElement) state("pause");
       }
     }
@@ -1096,7 +1148,9 @@ function loop(now) {
   under.position.set(e.x, 0.01, e.z);
   motes.rotation.y = time * 0.011;
   pickups.forEach((a) => (a.obj.rotation.y = time));
+  ambience();
+  radio.rotation.y = Math.sin(time * 0.8) * 0.24;
+  keyDisplay.rotation.y = time;
   renderer.render(scene, cam);
   requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);

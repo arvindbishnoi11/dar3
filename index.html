@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,user-scalable=no"
     />
-    <title>The Hollow Ward • DAR</title>
+    <title>Dead Air • DAR 3</title>
     <style>
       * {
         box-sizing: border-box;
@@ -284,11 +284,13 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="air.css" />
   </head>
   <body>
     <div id="veil"></div>
     <div id="red"></div>
     <div id="hud" hidden>
+      <div id="counter"></div>
       <div id="bars" hidden></div>
       <div id="area"></div>
       <div id="goal"></div>
@@ -299,16 +301,30 @@
       <div id="energy"></div>
     </div>
     <div id="menu">
-      <small id="tag">DAR &nbsp; / &nbsp; CASE 03</small>
-      <h1 id="title">Hollow<br /><i>Ward</i></h1>
+      <small id="tag">DAR 03 &nbsp; / &nbsp; HOLLOW WARD</small>
+      <h1 id="title">DEAD <i>AIR</i></h1>
       <p id="story">
-        They sealed the ward in 1986. Tonight, your sister’s voice came over its
-        dead intercom.
+        Your sister disappeared in Ward 3. Forty years later, her voice is still
+        on the radio.
       </p>
-      <button id="go">Enter ward</button>
+      <div id="levels">
+        <button data-level="0">Story</button
+        ><button data-level="1" class="active">Survival</button
+        ><button data-level="2">Nightmare</button>
+      </div>
+      <div id="buttons">
+        <button id="go" disabled>Loading</button
+        ><button id="resume" hidden>Continue</button>
+      </div>
+      <div id="record"></div>
+      <div id="wave">
+        <span>● &nbsp; LIVE &nbsp; / &nbsp; 88.6 MHz</span>
+        <div id="soundwave"></div>
+      </div>
       <div id="help"></div>
     </div>
     <div id="touch" hidden>
+      <button id="lure">Call</button>
       <div id="stick"><div id="knob"></div></div>
       <button id="use">Use</button
       ><button id="run" style="right: calc(5% + 82px)">Run</button
@@ -320,6 +336,27 @@
       <div id="pad"></div>
     </dialog>
     <script src="three.min.js"></script>
+    <dialog id="dial">
+      <small>Emergency receiver</small>
+      <h2 id="freq"></h2>
+      <div id="signal"><div></div></div>
+      <input
+        aria-label="Frequency"
+        id="slider"
+        type="range"
+        min="880"
+        max="1080"
+        step="1"
+        value="880"
+      />
+      <div id="clue">Tune until the signal peaks</div>
+      <button id="cancel">Back</button><button id="decode">Decode</button>
+    </dialog>
+    <div id="issue" hidden>
+      3D graphics unavailable. Update Android System WebView and restart.
+    </div>
+    <script src="loader.js"></script>
     <script src="ward.js"></script>
+    <script src="air.js"></script>
   </body>
 </html>

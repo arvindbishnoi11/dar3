@@ -1,20 +1,42 @@
-# Hollow Ward
+# DAR 3 • Dead Air
 
-A first-person stealth escape game for WebGL browsers. The hospital closed in 1986. Tonight your sister called from inside. Find two fuses, bring the Isolation panel online, open the key safe and make it back to Reception. The three letters change the ending.
+![Title screen](docs/title.jpg)
+
+Mira disappeared when the hospital closed in 1986. Forty years later, a signal comes through on its emergency channel. Get inside, restore power, find the frequency and decide whether to leave with all three letters.
+
+A single-player, offline first-person horror game for Android. Includes sudden sounds and close-up scares. The Java app hosts a bundled Three.js game in Android System WebView. A private SQLite database stores a checkpoint, sound and difficulty preferences, and best escape times. No account, server or Internet permission is needed to play the APK.
 
 ## Play
 
-Download the repository ZIP and extract it. On Windows with Node.js installed, double-click **Play.bat**. Keep its window open and close it when finished. On other platforms run `node serve.cjs` and open the local address printed in the terminal. No npm install is required. Any static HTTP server can also serve the project root. Opening the HTML directly with file:// may block the face model.
+- Landscape touch controls use the left stick for movement. Drag elsewhere to look. Hold Run to sprint, tap Light to toggle your torch, and aim the center dot before tapping Use.
+- Open doors, hide in lockers and watch your stamina. Break sight before hiding. Call sends a delayed noise from your current position. Move away before it rings.
+- Recover the two fuses, power the Isolation panel and tune the radio in Records. Decode the signal, unlock the Office safe and get back to Reception. The three optional letters change the ending.
+- Story and Survival allow three nights. Nightmare allows one. Pause or background the app to save. Continue restores objective progress at Reception. New runs replace the single checkpoint.
+- The Android Back button pauses during play. Press it again while paused to close.
 
-- WASD moves, mouse looks, Shift sprints, F toggles the flashlight, E interacts, Esc pauses. Click Resume to recapture the mouse.
-- Touch devices have a left stick and right-side look area. Use landscape for more space.
-- Break line of sight before hiding. Running attracts Mira through walls. With the light off she sees a shorter distance. Three captures end the run.
-- Contains sudden sounds and close-up scares. Sound can be toggled at the top right.
+![Reception](docs/reception.jpg)
+
+## Build
+
+Use a Linux machine or WSL with Git LFS, JDK 17+, zip, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME to the SDK directory. Use a Git clone with the original assets. Source ZIPs can contain LFS pointers.
+
+```sh
+git lfs install
+git lfs pull
+git lfs fsck
+bash android/build.sh
+```
+
+The output is DAR3-Dead-Air.apk, a locally debug-signed test build for Android 8+ with GLES 3 and a WebGL-capable WebView. Keep the local signing key in ~/.android for future test updates. Use your own release signing setup for store distribution. The build only packages the models, textures and audio used at runtime. No private key is committed.
+
+For the desktop version, use Play.bat with Node.js installed, or run `node serve.cjs`. Open the local address it prints. Use WASD, mouse, Shift, E, F, Q and Escape. The browser uses local storage for the same save slots.
+
+## Asset sources
+
+The repository supplies the modular house BaseColor atlas, hospital crib, walkie-talkie, tower key, puzzle battery and kitchen props. Four Ogg tracks are compressed from the bundled Clement Panchout recordings Dark, Space Horror InGame Music (Exploration and Tense) and Unsettling Victory. The two longer tracks use excerpts. The loader is a bundled Three.js r160 GLTFLoader using the supplied Three.js runtime. Check the original authors’ terms before releasing their assets publicly or commercially.
 
 ## Credits
 
 Mira uses a modified **Infinite, 3D Head Scan** by Lee Perry-Smith / Infinite-Realities, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), via the [Three.js examples](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/LeePerrySmith). The mesh was reshaped, shaded and repacked as mira.bin. scan.jpg is the source color map. The hair, gown, hands and movement are constructed in ward.js.
 
 Three.js r160 is bundled under MIT. See THREE-LICENSE.txt.
-
-The modular house BaseColor atlas already in this repository supplies tile, wood and rust textures. The other scene geometry and Web Audio sounds are generated at runtime. This build requires no Git LFS downloads. Original asset rights remain with their respective creators. Verify the source pack permissions before redistributing those assets.
