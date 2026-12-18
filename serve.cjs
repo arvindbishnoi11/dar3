@@ -17,7 +17,7 @@ const server = http.createServer((req, res) => {
     f =
       decodeURIComponent(new URL(req.url, "http://localhost").pathname).slice(
         1,
-      ) || "index.html";
+      ) || "android/legacy.html";
   } catch {
     res.writeHead(400).end();
     return;
@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
     !type ||
     f.includes("..") ||
     f.includes("\\") ||
-    !(/^(assets|media)\//.test(f) || /^[a-zA-Z0-9.-]+$/.test(f))
+    !(/^(assets|media|android)\//.test(f) || /^[a-zA-Z0-9.-]+$/.test(f))
   ) {
     res.writeHead(404).end();
     return;

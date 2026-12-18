@@ -1,53 +1,34 @@
-# DAR 3 • Dead Air — The Manor
+# The Last Frequency
 
-![Title screen](docs/title.jpg)
+**By Arvind Bishnoi**
 
-Mira disappeared when the hospital closed in 1986. Forty years later, a signal comes through on its emergency channel. Get inside, restore power, find the frequency and decide whether to leave with all three letters.
+![Android cover](docs/android-cover.jpg)
 
-A single-player, offline first-person horror game for Android. Includes sudden sounds and close-up scares. The Java app hosts a bundled Three.js game in Android System WebView. A private SQLite database stores a checkpoint, sound and difficulty preferences, and best escape times. No account, server or Internet permission is needed to play the APK.
+First-person Android and desktop WebGL2 survival horror. You wake in the master bedroom with five days to leave a house still broadcasting on an emergency frequency. The Caretaker can hear your movements and will follow you between floors.
 
-## Play
+Use Node 22 and run `npm install`, then `npm run dev`. Open the printed URL in a desktop browser. `npm run build` produces a static site in `dist/` for hosting at the web root. `npm test` runs the simulation checks against the packed geometry.
+## Android APK
 
-- Landscape touch controls use the left stick for movement. Drag elsewhere to look. Hold Run to sprint, tap Light to toggle your torch, and aim the center dot before tapping Use.
-- Open doors, hide in lockers and watch your stamina. Break sight before hiding. Call sends a delayed noise from your current position. Move away before it rings.
-- Tap Map to see the nine named areas on each of the three floors. The arrow shows your location and facing. Choose any route to track it. You can switch without losing items. At the Great Hall aim at the foot of either staircase and tap Use to change floors.
-- Front door. Restore the power, tune the radio, open the safe and unchain the entrance. Escape through the garden.
-- Flood tunnel. Find the missing pump parts and service card. Solve the pump panel and outrun Mira in the spillway.
-- Roof rescue. Wind the clock, repair the beacon and reach the light on the west roof.
-- In the final chase, weave around the barriers toward the light. The bar shows your lead over Mira. The three optional letters change the final message. Medicine can save you from one capture inside the house.
-- Story and Survival allow three nights. Nightmare allows one. Pause or background the app to save. Continue restores your items and objectives at a floor landing or the start of your last chase. Starting a new run replaces the checkpoint. Press Back once to pause and again to close.
+Push this version to `main` or an `arena/**` branch with GitHub Actions enabled. Under **Actions → Android APK**, open the successful run, download **The-Last-Frequency-Android** in Artifacts and unzip `The-Last-Frequency.apk`. The workflow also supports manual dispatch once on the default branch. The package is debug-signed, not a Play Store release. Hosted builds use fresh signing keys; replacing a previous install with a different key requires uninstalling it first, deleting local progress.
 
-![Escape plan selector](docs/plans.jpg)
+Local Linux build: install JDK 17, zip, Node 22, Android SDK platform 35 and build-tools 35.0.0, set `ANDROID_HOME`, run `npm ci && npm run apk`. This packages `dist/` and does not need LFS or a running web server. Requires Android 8+, WebGL2 and an up-to-date Android System WebView. The previous game is archived under android/legacy.html.
 
-![Upstairs gallery](docs/gallery.jpg)
+Use landscape orientation. Move with the left stick, swipe to look, hold Run or Low, tap Use to interact. Bag opens inventory. Back pauses or resumes. Each difficulty and escape route records its own fastest successful time.
 
-![Final chase](docs/garden.jpg)
+## Controls
 
-## Build
+- WASD: walk; mouse: aim. If pointer lock is denied, click the canvas or drag with the left button.
+- Shift: sprint. Ctrl or C: crouch. Use C if your browser reserves Ctrl+W. Walk onto stairs from the open landing; movement follows the stair slope, with no free jumping.
+- E: interact or leave hiding. Look at a wardrobe or bed to hide. Break line of sight first.
+- Tab: inventory and plans. Select items to read clues or hold them. G drops the selected item, attracting attention. Puzzle stations check your whole inventory when you press E.
+- F: flashlight. Esc: pause. Continue uses this browser's local storage. New Game replaces the checkpoint.
 
-Use a Linux machine or WSL with Git LFS, JDK 17+, zip, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME to the SDK directory. Use a Git clone with the original assets. Source ZIPs can contain LFS pointers.
+The staircase is in the middle; approach from the north to descend or south to ascend. The front entrance has three separate interaction points. For the vehicle route repair the car in the garage and then use the outside yard gate. For the basement route restore the generator and pump before cutting through the flood tunnel. Hard mode drops your selected tool at the point of capture. Day five is the last attempt.
 
-```sh
-git lfs install
-git lfs pull
-git lfs fsck
-bash android/build.sh
-```
+## Assets and constraints
 
-The output is DAR3-Manor.apk, a locally debug-signed test build for Android 8+ with GLES 3 and a WebGL-capable WebView. Keep the local signing key in ~/.android for future test updates. Use your own release signing setup for store distribution. The build only packages the models, textures and audio used at runtime. No private key is committed.
+The checkout's 19 GLBs, seven WAVs and modular ZIP under `assets/` were all Git LFS pointer text (130–133 bytes). `git lfs install` and `git lfs pull` failed because the git-lfs executable was absent; the release download could not be retrieved. No raw meshes, WAV waveforms or ZIP contents could be independently inspected. Do not feed these pointers to a loader. With a full LFS installation run those commands and `git lfs fsck` before any raw-asset work.
 
-For the desktop version, use Play.bat with Node.js installed, or run `node serve.cjs`. Open the local address it prints. Use WASD, mouse, Shift, E, F, Q, M for the map and Escape. The browser uses local storage for the same save slots.
+The game instead uses real extracted geometry in `media/house0.bin` through `house2.bin` and the checked-in manifest, including kit doors, carpets, windows, kitchen, furniture, pipes and salvage props. `node tools/runtime.mjs` wraps those normalized vertex/index buffers and JPEG materials in a glTF binary, `public/house.bin` (extension avoids the repository's LFS rule). GLTFLoader reads this asset. `public/kit.jpg` is a 1024px reduction of the available modular BaseColor PNG. The other available kit maps are not required. The building layout, enemy, item substitutes, car body, mechanisms and surface patterns are procedural. Title art is generated. Music: Clement Panchout, repository Exploration and Tense Ogg excerpts. Effects use Web Audio synthesis. Radio dialogue is presented as text with static, not a voiced performance.
 
-## Asset sources
-
-The game draws from all 19 GLB sources, the modular house ZIP and textures, and the seven Clement Panchout recordings in this repository. The Android package includes selected geometry, surface maps, props and compressed sound excerpts. It does not ship all the raw source data.
-
-The runtime loads five GLBs directly (crib, walkie-talkie, key, puzzle and kitchen packs). The house pack uses selected meshes from nine other GLBs, texture samples from five building and corridor scenes, and the kit's OBJ doors, windows, carpets, posts, steps and rails. Regenerate the bundled house data from the repository root with Python, Pillow, NumPy and SciPy using `python tools/pack.py`. The music in media/ includes Dark, Exploration, Tense, Unsettling Victory, 80s Zombies Movie, I Want to Believe and The Whispering Shadows Dungeon.
-
-The loader is a bundled Three.js r160 GLTFLoader using the supplied Three.js runtime. Check the original authors’ terms before releasing their assets publicly or commercially.
-
-## Credits
-
-Mira uses a modified **Infinite, 3D Head Scan** by Lee Perry-Smith / Infinite-Realities, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), via the [Three.js examples](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/LeePerrySmith). The mesh was reshaped, shaded and repacked as mira.bin. scan.jpg is the source color map. The hair, gown, hands and movement are constructed in ward.js.
-
-Three.js r160 is bundled under MIT. See THREE-LICENSE.txt.
+Tests exercise colliders, routes to rooms and interaction positions, puzzle prerequisites, hearing and pursuit. They do not substitute for full real-time playthroughs or performance measurements on target hardware.
