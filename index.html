@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,user-scalable=no"
     />
-    <title>Dead Air • DAR 3</title>
+    <title>Dead Air • The Manor • DAR 3</title>
     <style>
       * {
         box-sizing: border-box;
@@ -301,12 +301,13 @@
       <div id="energy"></div>
     </div>
     <div id="menu">
-      <small id="tag">DAR 03 &nbsp; / &nbsp; HOLLOW WARD</small>
+      <small id="tag">DAR 03 &nbsp; / &nbsp; BLACKTHORN MANOR</small>
       <h1 id="title">DEAD <i>AIR</i></h1>
       <p id="story">
-        Your sister disappeared in Ward 3. Forty years later, her voice is still
-        on the radio.
+        Mira vanished when the family manor became a hospital. Tonight her voice
+        is on the radio. Find a way out before she finds you.
       </p>
+      <div class="edition">THE MANOR &nbsp; / &nbsp; THREE WAYS OUT</div>
       <div id="levels">
         <button data-level="0">Story</button
         ><button data-level="1" class="active">Survival</button
@@ -356,7 +357,38 @@
       3D graphics unavailable. Update Android System WebView and restart.
     </div>
     <script src="loader.js"></script>
+    <button hidden id="map">Map</button>
+    <dialog id="journal">
+      <header>
+        <small>Escape plans</small><button class="dismiss">Resume ×</button>
+      </header>
+      <section>
+        <article>
+          <div id="tabs"></div>
+          <div id="rooms"></div>
+          <div class="legend">
+            Arrow = you &nbsp; ↕ Stairs &nbsp; / &nbsp; G connects both floors
+          </div>
+        </article>
+        <article>
+          <div id="routes"></div>
+          <div id="steps"></div>
+        </article>
+      </section>
+      <footer id="inventory"></footer>
+    </dialog>
+    <dialog id="puzzle">
+      <header>
+        <small id="puzzleName"></small><button class="dismiss">Close ×</button>
+      </header>
+      <h3>Point all four arrows up</h3>
+      <div id="cogs"></div>
+      <p>Each dial also turns the next one. Start on the left.</p>
+    </dialog>
+    <script src="house-data.js"></script>
     <script src="ward.js"></script>
     <script src="air.js"></script>
+    <script src="finale.js"></script>
+    <script src="estate.js"></script>
   </body>
 </html>

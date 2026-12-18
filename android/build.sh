@@ -31,5 +31,5 @@ if [[ ! -f "$key" ]];then
  mkdir -p "$(dirname "$key")"
  keytool -genkeypair -keystore "$key" -alias dar3 -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=DAR3 Local Debug"
 fi
-apksigner sign --ks "$key" --ks-pass pass:android --out DAR3-Dead-Air.apk "$out/game.apk"
-apksigner verify --verbose DAR3-Dead-Air.apk
+apksigner sign --ks "$key" --ks-pass pass:android --out DAR3-Manor.apk "$out/game.apk"
+apksigner verify --verbose DAR3-Manor.apk

@@ -56,8 +56,12 @@ function selectLevel(i) {
       ][i];
 }
 function checkpoint() {
-  if (mode !== "play" && mode !== "pause") return;
+  if (!["play", "pause", "journal", "circuit"].includes(mode)) return;
   saved = {
+    runId,
+    floor,
+    bag: { ...bag },
+    routeId,
     night,
     code,
     powered,
@@ -78,6 +82,7 @@ function startRun(data) {
   lureAt = 0;
   clock = 0;
   stageTime = 0;
+  newHouse(data);
   begin();
   if (data) {
     selectLevel(data.level);
@@ -92,10 +97,12 @@ function startRun(data) {
     fuses = data.picked.filter(Boolean).length;
     led.material = powered ? gold : ruby;
     spawn();
-    say("Checkpoint restored · Reception");
+    if (data.floor === 0 || data.floor === 2) visit(data.floor);
+    say("Checkpoint restored · " + floors[floor]);
   }
   state("play");
   goal();
+  if (data && data.runId >= 0) startBreakout(data.runId);
   checkpoint();
   lock();
 }
@@ -103,7 +110,7 @@ function phase(s) {
   $("levels").hidden = s === "pause";
   $("resume").hidden = true;
   $("wave").hidden = s !== "intro";
-  if (s === "pause") {
+  if (s === "pause" || s === "journal" || s === "circuit") {
     checkpoint();
     $("record").textContent =
       "CHECKPOINT  /  " + modes[level] + "  /  " + timeText(elapsed);
@@ -163,7 +170,15 @@ async function track(name) {
   music[name] = gain;
 }
 function soundtrack() {
-  for (const name of ["Exploration", "Dark", "Tense", "Unsettling"])
+  for (const name of [
+    "Exploration",
+    "Dark",
+    "Tense",
+    "Unsettling",
+    "cellar",
+    "attic",
+    "chase",
+  ])
     track(name).catch((err) => console.warn(name, err.message));
 }
 function ambience() {
@@ -171,10 +186,16 @@ function ambience() {
   const active =
     mode === "play"
       ? alert > 0
-        ? "Tense"
-        : powered
-          ? "Dark"
-          : "Exploration"
+        ? floor === 1
+          ? "Tense"
+          : "chase"
+        : floor === 0
+          ? "cellar"
+          : floor === 2
+            ? "attic"
+            : powered
+              ? "Dark"
+              : "Exploration"
       : mode === "won"
         ? "Unsettling"
         : "";
@@ -186,7 +207,7 @@ function ambience() {
     );
 }
 function call() {
-  if (mode !== "play" || hidden || clock < lureAt) return;
+  if (runId >= 0 || mode !== "play" || hidden || clock < lureAt) return;
   radioPoint = p.clone();
   delay = 2.2;
   lureAt = clock + 17;
@@ -256,12 +277,18 @@ $("decode").onclick = () => {
   tone(340, 790, 0.66);
 };
 window.darPause = () => {
+  for (let d of [$("puzzle"), $("journal")]) if (d.open) d.close();
   if (mode === "safe") $("safe").close();
   if (mode === "dial") $("dial").close();
-  if (["play", "safe", "dial"].includes(mode)) state("pause");
+  if (["play", "safe", "dial", "journal", "circuit"].includes(mode))
+    state("pause");
   if (ctx) ctx.suspend();
 };
 window.darBack = () => {
+  if (mode === "journal" || mode === "circuit") {
+    closePanel();
+    return true;
+  }
   if (mode === "safe") {
     digit("×");
     return true;
@@ -344,21 +371,22 @@ async function loadWard() {
       new T.Box3().setFromObject(model).getSize(new V()).y * 0.5 +
       (size < 0.8 ? 0.93 : 0);
   }
+  await assemble();
   $("go").disabled = false;
-  $("go").textContent = saved ? "New run" : "Enter ward";
+  $("go").textContent = saved ? "New run" : "Enter house";
   $("resume").hidden = !saved;
 }
-loadWard().catch((err) => {
-  console.error(err);
-  $("issue").hidden = false;
-  $("issue").textContent =
-    "Some models could not load. Check LFS assets. Basic mode available.";
-  $("go").disabled = false;
-  $("go").textContent = "Enter ward";
-  $("resume").hidden = !saved;
+window.addEventListener("load", () => {
+  loadWard().catch((err) => {
+    console.error(err);
+    $("issue").hidden = false;
+    $("issue").textContent = "Could not load house assets. " + err.message;
+    $("go").textContent = "Retry";
+    $("go").disabled = false;
+    $("go").onclick = () => location.reload();
+  });
+  requestAnimationFrame(loop);
 });
-requestAnimationFrame(loop);
-
 // Crossing a door costs time. Mira can force a door when her path reaches it.
 const doors = [];
 for (const [x, z] of [

@@ -312,3 +312,257 @@ button:focus-visible {
     font-size: 16vh;
   }
 }
+.edition,
+.legend,
+#inventory {
+  font: 11px monospace;
+  color: #ddc299;
+  letter-spacing: 0.09em;
+}
+.edition {
+  margin: 0 0 1.5vh;
+  color: #ffa477;
+}
+#map {
+  position: fixed;
+  z-index: 4;
+  right: calc(4vw + 182px);
+  top: 4vh;
+  padding: 11px 14px;
+  min-height: 39px;
+  color: #ffe3ba;
+  font-weight: bold;
+}
+dialog {
+  color: #f2ead8;
+  background: #141717;
+  border: 1px solid #a4865e;
+  border-radius: 3px;
+}
+dialog::backdrop {
+  background: #050807d9;
+}
+#journal {
+  width: min(90vw, 930px);
+  padding: 20px;
+  text-align: left;
+}
+header,
+section,
+#tabs,
+#routes,
+#cogs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+section {
+  align-items: stretch;
+  gap: 24px;
+  margin: 16px 0;
+}
+article {
+  width: 50%;
+}
+#rooms {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 12px 0;
+}
+#rooms div {
+  font: 14px Georgia;
+  display: grid;
+  place-items: center;
+  background: #292c29;
+  border: 1px solid #49483e;
+  min-height: 6vh;
+  text-align: center;
+  padding: 3px;
+}
+#journal button,
+#puzzle button {
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  flex: 1;
+  padding: 12px 5px;
+}
+#journal .dismiss,
+#puzzle .dismiss {
+  flex: 0 0 88px;
+}
+#journal .lit,
+#rooms .here,
+#puzzle .lit {
+  color: #ffb68a;
+  background: #502719;
+  border: 1px solid var(--hot);
+}
+#steps {
+  padding: 9px 0;
+  font: 15px/1.75 Georgia;
+}
+.done {
+  opacity: 0.48;
+  text-decoration: line-through;
+}
+#inventory {
+  padding-top: 10px;
+  border-top: 1px solid #605248;
+}
+#puzzle {
+  width: min(420px, 90vw);
+}
+#puzzle #cogs button {
+  font-size: 33px;
+}
+#puzzle p {
+  width: 100%;
+  margin: 12px 0;
+  font-size: 15px;
+}
+#menu:has(#levels[hidden]) .edition {
+  display: none;
+}
+@media (max-height: 520px), (max-width: 850px) {
+  #map {
+    right: calc(4vw + 147px);
+    font-size: 10px;
+    padding: 9px;
+  }
+  #journal {
+    width: 96vw;
+    padding: 10px;
+  }
+  #journal button {
+    font-size: 9px;
+    padding: 9px 2px;
+  }
+  section {
+    gap: 12px;
+    margin: 6px 0;
+  }
+  #rooms div {
+    font-size: 12px;
+    min-height: 10vh;
+  }
+  .legend,
+  .edition,
+  #inventory {
+    font-size: 9px;
+  }
+  #steps {
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  #story {
+    margin: 1.7vh 0;
+  }
+  #counter {
+    top: 16vh;
+  }
+}
+#touch.running #lamp,
+#touch.running #use,
+#touch.running #lure {
+  display: none;
+}
+.running #run {
+  right: 6% !important;
+}
+#cogs .lit {
+  color: #fa7;
+}
+#title {
+  letter-spacing: -0.045em;
+  word-spacing: 0.04em;
+}
+#menu {
+  background:
+    linear-gradient(
+      90deg,
+      #080907f7,
+      #070806c4 29%,
+      #0a0b0866 55%,
+      transparent 84%
+    ),
+    linear-gradient(0deg, #080908e6, transparent 27%);
+}
+#menu #go {
+  min-width: 162px;
+}
+#buttons,
+#levels {
+  flex-wrap: wrap;
+}
+#go:after {
+  margin-left: 12px;
+}
+#record {
+  line-height: 1.25;
+}
+#journal {
+  background: linear-gradient(125deg, #252823, #101211);
+  box-shadow: 0 12px 80px #000c;
+}
+#rooms div {
+  position: relative;
+}
+#rooms .here:before {
+  content: "";
+  background: #ff7544;
+  width: 3px;
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+#steps div {
+  padding-left: 4px;
+}
+#map {
+  border-color: #d4af7c;
+}
+#steps .done {
+  color: #b8dcaf;
+  opacity: 0.75;
+}
+button:active {
+  transform: translateY(1px);
+}
+@media (max-height: 440px) {
+  #story {
+    font-size: 12px;
+  }
+  #menu #go {
+    min-width: 146px;
+  }
+  #counter {
+    top: 7vh;
+  }
+  #map {
+    top: 4vh;
+  }
+  #wave {
+    bottom: 5vh;
+  }
+}
+@media (max-height: 360px) {
+  #menu {
+    padding: 2.5vh 5vw;
+  }
+  #record {
+    font-size: 8px;
+  }
+  #buttons {
+    margin-top: 1.7vh;
+  }
+  #menu h1 {
+    font-size: 15vh;
+  }
+  #story {
+    font-size: 11px;
+  }
+  .edition {
+    display: none;
+  }
+}

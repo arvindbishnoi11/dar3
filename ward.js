@@ -174,7 +174,7 @@ const names = [
   "Isolation",
   "Records",
   "Surgery",
-  "Nurses’ hall",
+  "Great hall",
   "Pharmacy",
   "Chapel",
   "Reception",
@@ -712,29 +712,11 @@ const path = [
 ].map(([x, z]) => new V(x, 0, z));
 function goal() {
   keyDisplay.visible = key;
-  $("goal").textContent = key
-    ? "Escape through Reception"
-    : powered && !tuned
-      ? "Tune the radio in Records"
-      : powered
-        ? "Open the Office safe · " + code
-        : fuses === 2
-          ? "Restore power in Isolation"
-          : "Fuses " +
-            fuses +
-            "/2 · " +
-            pickups
-              .filter((a) => a.obj.visible)
-              .map((a) => (a.x < 0 ? "Laundry" : "Pharmacy"))
-              .join(" + ");
-  $("nights").textContent =
-    "Night " +
-    night +
-    (level === 2 ? " / 1  ·  Letters " : " / 3  ·  Letters ") +
-    letters.filter((a) => !a.obj.visible).length +
-    "/3";
+  houseGoal();
 }
 function spawn() {
+  ghost.visible = under.visible = true;
+  miraDelay = 0;
   delay = 0;
   lureAt = 0;
   p.set(0, 1.6, 6.95);
@@ -750,7 +732,7 @@ function spawn() {
   torch.visible = true;
   say(
     night === 1
-      ? "Find two fuses. Run and she’ll hear you."
+      ? "Map · Choose an escape plan. Run and she’ll hear you."
       : "She remembers your footsteps.",
     4,
   );
@@ -781,6 +763,7 @@ function begin() {
 function state(s) {
   mode = s;
   phase(s);
+  $("map").hidden = s !== "play" || runId >= 0;
   keys = {};
   joy = [0, 0];
   $("knob").style.transform = "";
@@ -795,12 +778,12 @@ function state(s) {
     let win = s === "won",
       pause = s === "pause";
     $("title").innerHTML = pause
-      ? "Ward<br><i>Paused</i>"
+      ? "PAUSED"
       : win
         ? "Day<br><i>Break</i>"
-        : "Still<br><i>Here</i>";
+        : "STILL <i>HERE</i>";
     $("story").textContent = pause
-      ? "The ward is quiet. Your progress is safe while paused."
+      ? "Your progress is saved. Open the map to switch escape plans."
       : win
         ? "The lock gives way. Outside, a phone rings. “Why did you leave me in there?”"
         : "At sunrise, the staff find a new name on the admissions board. Yours.";
@@ -830,6 +813,7 @@ function choose() {
     found;
   for (let a of items) {
     if (a.type === "door" && a.open) continue;
+    if (a.type === "loot" && bag[a.id]) continue;
     if (a.type !== "door" && doorway(p, a)) continue;
     if (["fuse", "note"].includes(a.type) && !a.obj.visible) continue;
     let ray = new V(a.x, a.y, a.z).sub(p),
@@ -838,7 +822,10 @@ function choose() {
     if (
       d < 2.35 &&
       score > best &&
-      (["fuse", "note", "radio"].includes(a.type) || visible(p, a, 0))
+      (["fuse", "note", "radio", "stairs", "loot", "station"].includes(
+        a.type,
+      ) ||
+        visible(p, a, 0))
     ) {
       best = score;
       found = a;
@@ -847,6 +834,7 @@ function choose() {
   return found;
 }
 function interact() {
+  if (runId >= 0) return;
   if (mode !== "play") return;
   if (hidden) {
     hidden = false;
@@ -856,6 +844,10 @@ function interact() {
   let a = choose();
   if (!a) return;
   switch (a.type) {
+    case "loot":
+    case "station":
+    case "stairs":
+      return useEstate(a);
     case "door":
       swing(a);
       return;
@@ -896,9 +888,8 @@ function interact() {
       break;
     case "exit":
       if (!key) return say("The exit key is in the Office safe.");
-      state("won");
-      tone(170, 520, 2);
-      return;
+      if (!bag.tool) return say("The chain needs a crank from upstairs.");
+      return startBreakout(0);
   }
   tone(680, 230, 0.32);
   goal();
@@ -953,6 +944,7 @@ onkeydown = (ev) => {
   keys[ev.code] = true;
   if (ev.code === "KeyE") interact();
   if (ev.code === "KeyQ") call();
+  if (ev.code === "KeyM" && runId < 0) showMap();
   if (ev.code === "KeyF") flash();
   if (ev.code === "Escape" || ev.code === "KeyP") state("pause");
 };
@@ -1008,6 +1000,7 @@ $("run").onlostpointercapture = () => (keys.ShiftLeft = false);
 $("use").onclick = interact;
 $("lamp").onclick = flash;
 function update(dt) {
+  if (runId >= 0) return finalUpdate(dt);
   clock += dt;
   tickSignal(dt);
   moveDoors(dt);
@@ -1039,14 +1032,25 @@ function update(dt) {
   target = choose();
   $("action").textContent = hidden
     ? mobile
-      ? "USE · Leave locker"
-      : "[E] Leave locker"
+      ? "USE · Leave hiding spot"
+      : "[E] Leave hiding spot"
     : target
       ? (mobile ? "USE · " : "[E] ") + target.label
       : "";
   $("area").textContent =
+    floors[floor].split(" · ")[0] +
+    " · " +
     names[Math.round(p.x / 6) + 1 + 3 * (Math.round(p.z / 6) + 1)];
   if (clock > notice) $("msg").textContent = "";
+  if (miraDelay > 0) {
+    miraDelay -= dt;
+    $("red").style.opacity = 0;
+    if (miraDelay <= 0) {
+      ghost.visible = under.visible = true;
+      tone(92, 39, 0.8);
+    }
+    return;
+  }
   let d = dist(p, e),
     seen =
       !hidden &&
@@ -1093,6 +1097,13 @@ function update(dt) {
   if (chasing && Math.floor(clock * 2) !== Math.floor((clock - dt) * 2))
     tone(86, 38, 0.24, 0.24);
   if (!hidden && grace <= 0 && d < 0.85 && !doorway(e, p) && visible(e, p)) {
+    if (bag.medicine && !bag.used) {
+      bag.used = true;
+      visit(floor);
+      say("Medicine used · You escaped her grip.");
+      checkpoint();
+      return;
+    }
     state("caught");
     catchTime = 0;
     tone(490, 36, 1, 0.18, "sawtooth");
@@ -1125,7 +1136,12 @@ function loop(now) {
       if (night >= (level === 2 ? 1 : 3)) state("lost");
       else {
         night++;
-        spawn();
+        if (runId >= 0) {
+          startBreakout(runId);
+        } else {
+          visit(1, false);
+          spawn();
+        }
         state("play");
         checkpoint();
         if (!mobile && !document.pointerLockElement) state("pause");
@@ -1134,6 +1150,7 @@ function loop(now) {
   }
   fill.intensity = mode === "caught" ? 0.14 : 1.3;
   torch.intensity = mode === "caught" ? 0.32 : mode === "intro" ? 10 : 19;
+  for (let a of hotspots) if (a.obj.visible) a.obj.rotation.y = time;
   lights[1].intensity =
     8 + Math.sin(time * 4) * 2 + (Math.sin(time * 17) > 0.93 ? 6 : 0);
   head.rotation.z = Math.sin(time * 1.6) * 0.12 - 0.17;
